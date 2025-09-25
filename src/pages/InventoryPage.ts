@@ -1,5 +1,6 @@
-import { Locator } from '@playwright/test';
+import { Locator, expect } from '@playwright/test';
 import { BasePage } from './BasePage';
+import { TIMEOUT } from '../support/timeouts';
 
 export class InventoryPage extends BasePage {
   readonly inventoryItems: Locator = this.page.locator('.inventory_item');
@@ -8,16 +9,24 @@ export class InventoryPage extends BasePage {
   readonly cartBadge: Locator = this.page.locator('.shopping_cart_badge');
 
   async addFirstNProducts(n: number) {
+    // ✅ Đợi tới khi có ÍT NHẤT n sản phẩm
+    await this.expectAtLeastCount(this.inventoryItems, n, TIMEOUT.MEDIUM);
+
+    // ✅ Kiểm tra số lượng >= n
     const count = await this.inventoryItems.count();
-    if (count < n) throw new Error(`Inventory có ${count} items, không đủ ${n}`);
+    expect(count).toBeGreaterThanOrEqual(n);
+
+    // ✅ Thêm n sản phẩm đầu tiên
     for (let i = 0; i < n; i++) {
       await this.addButtons.nth(i).click();
     }
+
+    // ✅ Badge hiển thị đúng số lượng
     await this.expectText(this.cartBadge, String(n));
   }
 
   async goToCart() {
     await this.cartLink.click();
-    await this.expectUrl(/cart\.html$/);
+    await this.waitForPageReady({ url: /cart\.html/ });
   }
 }
